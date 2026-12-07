@@ -28,7 +28,7 @@ clack-plugin = ["dep:clack-plugin"]
 [dev-dependencies]
 clack-plugin = { workspace = true }
 clack-host = { path = ".", features = ["clack-plugin"] }
-clack-extensions = { path = "../extensions", features = ["clack-host", "clack-plugin", "gui", "latency", "log", "state", "timer"] }
+clack-extensions = { path = "../extensions", features = ["clack-host", "clack-plugin", "gui", "latency", "log", "note-ports", "state", "timer"] }
 static_assertions = "1.1.0"
 
 [lints]
