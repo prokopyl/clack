@@ -72,7 +72,7 @@ where
     for<'h> H: HostHandlers<MainThread<'h>: HostNotePortsImpl>,
 {
     const IMPLEMENTATION: RawExtensionImplementation =
-        RawExtensionImplementation::new(&&clap_host_note_ports {
+        RawExtensionImplementation::new(&clap_host_note_ports {
             supported_dialects: Some(supported_dialects::<H>),
             rescan: Some(rescan::<H>),
         });
