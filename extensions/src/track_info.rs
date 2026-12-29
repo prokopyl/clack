@@ -411,7 +411,7 @@ mod host {
         }
 
         /// Writes the given `track_info` into the buffer this type wraps.
-        pub fn set(&mut self, track_info: &TrackInfo<'_, 'port_type>) {
+        pub fn set(&mut self, track_info: &TrackInfo<'port_type, '_>) {
             use core::ptr::write;
 
             let buf = self.buffer;
