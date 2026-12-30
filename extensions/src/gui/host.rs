@@ -283,6 +283,15 @@ impl PluginGui {
 
 /// Implementation of the Host-side of the GUI extension.
 pub trait HostGuiImpl {
+    /// Whether to log an error returned by [`request_resize`](Self::request_resize),
+    /// [`request_show`](Self::request_show) or [`request_hide`](Self::request_hide).
+    ///
+    /// Return `false` for an expected refusal to avoid formatting or writing a log message
+    /// on the calling thread, which may be the audio thread. The request still fails.
+    fn should_log_gui_error(&self, _error: &HostError) -> bool {
+        true
+    }
+
     /// Notify the host that the plugin window's [`GuiResizeHints`] have changed, and
     /// `get_resize_hints` should be called again.
     fn resize_hints_changed(&self);
@@ -352,15 +361,27 @@ where
     });
 }
 
+fn request_result(
+    host: &impl HostGuiImpl,
+    result: Result<(), HostError>,
+) -> Result<bool, HostWrapperError> {
+    match result {
+        Ok(()) => Ok(true),
+        Err(e) if host.should_log_gui_error(&e) => Err(e.into()),
+        Err(_) => Ok(false),
+    }
+}
+
 #[allow(clippy::missing_safety_doc)]
 unsafe extern "C" fn request_resize<H>(host: *const clap_host, width: u32, height: u32) -> bool
 where
     for<'a> H: HostHandlers<Shared<'a>: HostGuiImpl>,
 {
     HostWrapper::<H>::handle(host, |host| {
-        Ok(host.shared().request_resize(GuiSize { width, height })?)
+        let host = host.shared();
+        request_result(host, host.request_resize(GuiSize { width, height }))
     })
-    .is_some()
+    .unwrap_or(false)
 }
 
 #[allow(clippy::missing_safety_doc)]
@@ -368,7 +389,11 @@ unsafe extern "C" fn request_show<H>(host: *const clap_host) -> bool
 where
     for<'a> H: HostHandlers<Shared<'a>: HostGuiImpl>,
 {
-    HostWrapper::<H>::handle(host, |host| Ok(host.shared().request_show()?)).is_some()
+    HostWrapper::<H>::handle(host, |host| {
+        let host = host.shared();
+        request_result(host, host.request_show())
+    })
+    .unwrap_or(false)
 }
 
 #[allow(clippy::missing_safety_doc)]
@@ -376,7 +401,11 @@ unsafe extern "C" fn request_hide<H>(host: *const clap_host) -> bool
 where
     for<'a> H: HostHandlers<Shared<'a>: HostGuiImpl>,
 {
-    HostWrapper::<H>::handle(host, |host| Ok(host.shared().request_hide()?)).is_some()
+    HostWrapper::<H>::handle(host, |host| {
+        let host = host.shared();
+        request_result(host, host.request_hide())
+    })
+    .unwrap_or(false)
 }
 
 #[allow(clippy::missing_safety_doc)]
